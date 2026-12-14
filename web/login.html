@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1730">
+  <title>登录 · 星布谷地渔获看板</title>
+  <link rel="icon" href="viewmaapetit.png" type="image/png" sizes="144x144">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="192x192">
+  <link rel="stylesheet" href="site.css">
+  <script src="common.js" defer></script>
+</head>
+<body class="login-page">
+  <header class="login-header">
+    <div class="brand">
+      <img class="brand-emblem" src="viewmaapetit.png" width="48" height="48" alt="">
+      <div class="brand-text"><strong>星布谷地</strong><span class="brand-sub">MaaPetit 渔获看板</span></div>
+    </div>
+    <button class="icon-button" id="theme-toggle" type="button" aria-label="切换深色模式" aria-pressed="false" title="切换浅色 / 深色主题 (T)">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+      </svg>
+    </button>
+  </header>
+  <main class="login-scene">
+    <div class="login-backdrop" aria-hidden="true"></div>
+    <canvas class="tide-points" id="tide-points" aria-hidden="true"></canvas>
+    <section class="login-card" aria-labelledby="login-title">
+      <span class="section-index" aria-hidden="true">01 / ACCESS</span>
+      <h1 id="login-title">渔获看板</h1>
+      <p class="login-subtitle">输入秘钥后验证二次密码，首次使用需自行设置。</p>
+      <form class="login-form" id="key-login" action="login" method="post">
+        <label class="field-label" for="password">查看秘钥</label>
+        <div class="password-field">
+          <input id="password" aria-describedby="login-error" name="password" type="password" required autocomplete="off" maxlength="256" spellcheck="false" placeholder="输入秘钥或原查看口令">
+          <button class="icon-toggle" id="toggle-password" type="button" aria-label="显示口令" aria-pressed="false">
+            <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+              <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.4 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+              <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.6 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+              <line x1="2" y1="2" x2="22" y2="22"/>
+            </svg>
+          </button>
+        </div>
+        <p id="login-error" class="form-error" role="alert" hidden>口令有误，请检查后重新输入。</p>
+        <button class="primary-button login-submit" type="submit">下一步<span aria-hidden="true">↗</span></button>
+      </form>
+      <a class="trial-entry" href="/fishing/home#trial">没有秘钥？免费领取试用 ↗</a>
+    </section>
+  </main>
+  <footer class="login-footnote"><a href="/fishing/home#downloads">下载 Windows / Android 客户端 ↗</a><span>星布谷地非官方社区工具</span><a href="/fishing/source" target="_blank" rel="noopener noreferrer">项目源码 · AGPL-3.0</a></footer>
+</body>
+</html>

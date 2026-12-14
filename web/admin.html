@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1730">
+  <title>秘钥管理 · 星布谷地</title>
+  <link rel="icon" href="viewmaapetit.png" type="image/png" sizes="144x144">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="192x192">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="spaces.css">
+  <script src="common.js" defer></script>
+  <script src="admin.js" defer></script>
+</head>
+<body class="admin-page">
+  <header class="admin-head frame">
+    <a class="brand" href="./"><img class="brand-emblem" src="viewmaapetit.png" alt="" width="48" height="48">
+      <span class="brand-text"><strong>星布谷地</strong><span class="brand-sub">MaaPetit 渔获看板</span></span>
+    </a>
+    <a class="admin-home" href="./">返回看板 ↗</a>
+    <button class="icon-button" id="theme-toggle" type="button" aria-label="切换深色模式" aria-pressed="false" title="切换浅色 / 深色主题 (T)">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+      </svg>
+    </button>
+    <form method="post" action="admin/logout"><button class="quiet-button" type="submit">退出管理</button></form>
+  </header>
+  <main class="frame admin-main">
+    <section class="admin-banner glass-pane">
+      <span class="section-index" aria-hidden="true">01 / ACCESS</span>
+      <h1>秘钥管理</h1>
+      <p id="admin-stats" aria-live="polite">正在读取秘钥…</p>
+      <button id="new-key" type="button" class="space-primary">＋ 新建秘钥</button>
+      <button id="new-trial" type="button" class="quiet-button">＋ 补充试用名额</button>
+    </section>
+    <section aria-labelledby="keys-heading">
+      <div class="admin-tools">
+        <div><span class="section-index" aria-hidden="true">02 / SPACES</span><h2 id="keys-heading">数据空间</h2></div>
+        <input class="space-input" id="admin-filter" type="search" aria-label="筛选秘钥" placeholder="名称、设备或备注">
+        <button type="button" class="quiet-button" id="reload-keys">刷新</button>
+      </div>
+      <p id="admin-notice" class="form-error" role="status"></p>
+      <div id="admin-rows" class="admin-rows"></div>
+    </section>
+    <footer class="site-note">时间均为北京时间<span>星布谷地非官方社区工具</span><a href="/fishing/source" target="_blank" rel="noopener noreferrer">项目源码 · AGPL-3.0</a></footer>
+  </main>
+
+  <dialog id="key-editor" class="glass-window" aria-labelledby="editor-title">
+    <form id="key-form">
+      <div class="window-head">
+        <h2 id="editor-title">新建秘钥</h2>
+        <button class="icon-button" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <fieldset class="key-fields" id="key-fields">
+        <label>秘钥类型<select class="space-input" name="keyType"><option value="regular">常用秘钥</option><option value="trial">试用秘钥 · 主页领取</option></select></label>
+        <label>空间名称<input class="space-input" name="label" maxlength="48" required placeholder="例如，家中电脑"></label>
+        <label>备注<textarea class="space-input" name="notes" maxlength="500" rows="2"></textarea></label>
+        <div class="trial-admin" id="trial-settings" hidden>
+          <label>试用时长（分钟）<input class="space-input" name="trialMinutes" type="number" inputmode="numeric" min="1" max="5256000" step="1" placeholder="首次验证成功后开始计时"></label>
+          <label id="stock-quantity">名额数量（1–50）<input class="space-input" type="number" name="quantity" min="1" max="50" value="1" step="1"></label>
+          <small class="field-help" id="trial-help">每个名额对应独立空账本。用户领取时生成随机高强度秘钥，领取后不会再次分配。领取间隔固定为 20 分钟。</small>
+        </div>
+        <label id="fixed-expiry">有效期至（北京时间，留空长期有效）<input class="space-input" name="expires" type="datetime-local" step="1"></label>
+        <label>剩余时间显示文案<input class="space-input" name="timeText" maxlength="64" placeholder="例如，星海体验 · 还剩 {剩余}"></label>
+        <small class="field-help">留空显示默认时间。可用 {剩余} 插入倒计时，有效期有限时未填占位符会自动追加剩余时间。此文案公开给本空间用户，不要填写秘钥。</small>
+        <div class="flag-row">
+          <label><input type="checkbox" name="view" checked> 允许查看</label>
+          <label><input type="checkbox" name="sync" checked> 允许上报</label>
+          <label><input type="checkbox" name="enabled" checked> 启用</label>
+        </div>
+      </fieldset>
+      <fieldset id="generator" class="key-fields">
+        <label>生成方式<select class="space-input" id="key-kind">
+          <option value="strong">高强度字母数字 · 20–24 位</option>
+          <option value="digits">随机纯数字 · 6–32 位</option>
+          <option value="custom">手动指定 · 6–64 位</option>
+        </select></label>
+        <div class="length-row" id="length-row">
+          <label>位数 <input type="number" id="key-length" class="space-input" step="1" min="20" max="24" value="24" required></label>
+          <div id="quick-lengths"></div>
+        </div>
+        <label for="draft-secret" id="draft-label">候选秘钥</label>
+        <div class="space-entry">
+          <input class="space-input" id="draft-secret" autocomplete="off" spellcheck="false" required readonly maxlength="96">
+          <button class="chip-btn" type="button" id="roll-key">重新生成</button>
+        </div>
+        <small id="key-warning"></small>
+      </fieldset>
+      <p class="form-error" id="editor-error" role="alert"></p>
+      <div class="window-actions">
+        <button class="quiet-button" type="button" data-close>取消</button>
+        <button class="space-primary" type="submit" id="save-key">确认新建</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="reveal-key" class="glass-window" aria-labelledby="reveal-title">
+    <div class="window-head"><h2 id="reveal-title">请保存秘钥</h2></div>
+    <p id="reveal-label"></p>
+    <p class="panel-sub">完整秘钥仅显示这一次。关闭前请复制到安全位置。</p>
+    <output id="secret-once"></output>
+    <div class="window-actions"><button class="quiet-button" type="button" data-close>我已保存</button>
+      <button class="space-primary" type="button" id="copy-key">复制秘钥</button></div>
+    <p class="panel-sub" id="copy-state" role="status"></p>
+  </dialog>
+  <dialog id="delete-key" class="glass-window" aria-labelledby="delete-title">
+    <form id="delete-form">
+      <h2 id="delete-title">确定删除这个空间？</h2>
+      <p id="delete-name"></p>
+      <p class="form-error">秘钥、历史报表和实时日志将永久删除。只想暂停访问时，请使用禁用。</p>
+      <label class="danger-check"><input type="checkbox" required> 我确认永久删除该空间的所有数据</label>
+      <div class="window-actions"><button type="button" class="quiet-button" data-close>取消</button>
+        <button class="space-primary" type="submit">确认删除</button></div>
+      <p class="form-error" id="delete-error" role="alert"></p>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1730">
+  <title>星布谷地 · 渔获看板</title>
+  <link rel="icon" href="viewmaapetit.png" type="image/png" sizes="144x144">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="192x192">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="spaces.css">
+  <script src="common.js" defer></script>
+  <script src="spaces.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body class="dashboard-page" data-view="overview">
+  <svg class="svg-defs" aria-hidden="true">
+    <defs>
+      <linearGradient id="grad-ring" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="var(--star-gold)"/>
+        <stop offset="55%" stop-color="var(--accent)"/>
+        <stop offset="100%" stop-color="var(--star-sky)"/>
+      </linearGradient>
+      <linearGradient id="grad-gold" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="var(--gold)"/>
+        <stop offset="100%" stop-color="var(--gold)" stop-opacity=".8"/>
+      </linearGradient>
+      <linearGradient id="grad-purple" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="var(--purple)"/>
+        <stop offset="100%" stop-color="var(--purple)" stop-opacity=".8"/>
+      </linearGradient>
+      <linearGradient id="grad-radiant" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="var(--star-gold)"/>
+        <stop offset="35%" stop-color="var(--radiant)"/>
+        <stop offset="70%" stop-color="var(--star-sky)"/>
+        <stop offset="100%" stop-color="var(--purple)"/>
+      </linearGradient>
+      <linearGradient id="grad-normal" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="var(--normal)"/>
+        <stop offset="100%" stop-color="var(--normal)" stop-opacity=".8"/>
+      </linearGradient>
+      <linearGradient id="grad-accent" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="var(--accent)"/>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity=".8"/>
+      </linearGradient>
+      <linearGradient id="grad-bar-idle" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--star-sky)"/>
+        <stop offset="100%" stop-color="var(--star-sky)" stop-opacity=".54"/>
+      </linearGradient>
+      <linearGradient id="grad-bar-active" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--accent)"/>
+        <stop offset="100%" stop-color="var(--accent)" stop-opacity=".78"/>
+      </linearGradient>
+    </defs>
+  </svg>
+  <div class="masthead">
+    <header class="topbar">
+      <div class="frame topbar-inner">
+        <div class="brand-slot">
+          <a class="brand" href="./" aria-label="星布谷地渔获看板首页">
+            <img class="brand-emblem" src="viewmaapetit.png" width="48" height="48" alt="">
+            <span class="brand-text">
+              <strong>星布谷地</strong>
+              <span class="brand-sub">MaaPetit 渔获看板</span>
+            </span>
+          </a>
+          <button class="back-to-top" id="back-to-top" type="button" aria-label="回到顶部" title="回到顶部" data-visible="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m18 15-6-6-6 6"/>
+            </svg>
+          </button>
+        </div>
+        <nav class="topbar-nav" aria-label="看板导航">
+          <a href="#overview" data-page="overview" data-active="true">总览</a>
+          <a href="#analysis" data-page="analysis">渔获分析</a>
+          <a href="#income" data-page="income">收益中心</a>
+        </nav>
+        <div class="topbar-actions">
+          <button class="connection-pill space-trigger" id="connection-pill" type="button" aria-haspopup="dialog" aria-controls="space-dialog" title="切换或添加秘钥">
+            <span class="status" id="source-status" data-tone="idle" aria-live="polite">连接中</span>
+            <span class="space-under"><span id="space-name">秘钥切换</span><span class="sync-time" id="sync-time">等待同步</span></span>
+          </button>
+          <button class="icon-button" id="refresh-now" type="button" aria-label="立即刷新数据" title="立即刷新数据 (R)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <path d="M21 3v6h-6"/>
+            </svg>
+          </button>
+          <button class="icon-button alert-toggle" id="alert-toggle" type="button" aria-label="开启稀有与异常提醒" aria-pressed="false" title="稀有上鱼 / 断线声音提醒">
+            <svg class="icon-bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/>
+              <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/>
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+              <path d="m2 2 20 20"/>
+            </svg>
+            <svg class="icon-bell-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+            </svg>
+          </button>
+          <button class="icon-button" id="theme-toggle" type="button" aria-label="切换深色模式" aria-pressed="false" title="切换浅色 / 深色主题 (T)">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+          </button>
+          <form method="post" action="logout">
+            <button class="quiet-button" type="submit">退出</button>
+          </form>
+        </div>
+      </div>
+    </header>
+    <div class="mobile-tabs" role="tablist" aria-label="移动端视图切换">
+      <button class="mobile-tab" id="tab-report" type="button" role="tab" aria-selected="true" data-view="overview">总览</button>
+      <button class="mobile-tab" type="button" role="tab" aria-selected="false" data-view="analysis">渔获分析</button>
+      <button class="mobile-tab" type="button" role="tab" aria-selected="false" data-view="income">收益中心</button>
+      <button class="mobile-tab" id="tab-live" type="button" role="tab" aria-selected="false" data-view="live">
+        <span>实时日志</span>
+        <span class="tab-badge" id="mobile-log-badge">0</span>
+      </button>
+    </div>
+  </div>
+
+  <aside class="frame access-bar" id="key-lifetime" hidden><span id="key-kind-label"></span><strong id="key-time-text"></strong></aside>
+  <main class="frame workspace" id="dashboard" aria-busy="true" data-mobile-view="report">
+    <section class="hero-banner" data-compact="false" aria-labelledby="heading">
+      <div class="hero-scene">
+        <div class="hero-art" aria-hidden="true"></div>
+        <canvas class="tide-points" id="tide-points" aria-hidden="true"></canvas>
+        <div class="hero-copy">
+          <div class="hero-heading-row">
+            <h1 id="heading">渔获总览</h1>
+            <span class="calendar-pill" id="calendar-date">北京时间</span>
+          </div>
+          <div class="hero-metric-row">
+            <strong id="catches" aria-label="上鱼总量">—</strong><span class="hero-unit">尾</span>
+          </div>
+          <div class="hero-inline-meta">
+            <span id="casts-sub">抛竿 — 次</span>
+            <span id="hero-duration">垂钓 —</span>
+            <span id="hero-sessions">共 — 场</span>
+          </div>
+          <p class="selection-window" id="selection-status">读取统计中</p>
+        </div>
+      </div>
+      <div class="capture-toolbar">
+        <div class="control-filters">
+          <div class="segmented mode-switch" role="group" aria-label="钓鱼模式筛选">
+            <button class="seg-btn" type="button" data-mode-filter="" aria-pressed="true">全部模式</button>
+            <button class="seg-btn pond-choice" type="button" data-mode-filter="inland_lake" aria-pressed="false" title="只看 MaaPetit 的鱼塘自动钓鱼任务">
+              鱼塘河钓<span id="pond-count" hidden></span>
+            </button>
+          </div>
+          <div class="segmented" role="group" aria-label="快捷时间范围">
+            <button class="seg-btn" type="button" data-range="task" aria-pressed="false">本次任务</button>
+            <button class="seg-btn" type="button" data-range="" aria-pressed="true">今日</button>
+            <button class="seg-btn" type="button" data-range="week" aria-pressed="false">近 7 日</button>
+            <button class="seg-btn" type="button" data-range="all" aria-pressed="false">总数</button>
+          </div>
+          <div class="custom-select hero-select" id="day-select-wrap" data-open="false">
+            <button class="select-trigger" id="day-select-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="day-select-menu" aria-label="选择统计日期" disabled>
+              <svg class="trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+              </svg>
+              <span id="day-select-label">今日</span>
+              <svg class="trigger-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
+            <div class="select-menu" id="day-select-menu" role="listbox" aria-label="统计日期选项"></div>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button class="hero-back-btn" id="exit-task-view" type="button" hidden>返回当日</button>
+          <button class="hero-copy-btn" id="copy-report" type="button" title="复制本时段渔获日报摘要">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span>复制日报</span>
+          </button>
+          <button class="hero-export-btn" id="export-csv" type="button" title="导出当前时段 CSV 报表">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>导出 CSV</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <section id="report" class="report" aria-labelledby="report-title">
+        <h2 id="report-title" class="visually-hidden">渔获日报统计</h2>
+
+        <div id="overview" class="report-view">
+          <section class="panel current-panel" aria-labelledby="current-title">
+            <span class="section-index" aria-hidden="true">01 / LIVE</span>
+            <div class="panel-head">
+              <div>
+                <h3 id="current-title">最近一次任务</h3>
+                <p class="panel-sub" id="current-meta">等待读取</p>
+              </div>
+              <button class="chip-btn" type="button" id="current-detail">查看本次</button>
+            </div>
+            <div class="last-catch">
+              <div class="catch-identity">
+                <div id="current-portrait" class="catch-portrait" aria-hidden="true" hidden></div>
+                <div class="catch-text"><span class="detail-label">最近上鱼</span><strong id="last-fish">—</strong><span id="last-fish-meta"></span></div>
+              </div>
+              <div><span class="detail-label" id="catch-clock-label">距上次上鱼</span><strong id="catch-clock">—</strong></div>
+            </div>
+            <p id="catch-countdown" class="panel-sub" hidden></p>
+            <div class="task-stats" id="current-stats"></div>
+            <div class="overview-links">
+              <a href="#income" data-page="income" id="overview-earnings">查看预估收益</a>
+              <a href="#species-panel">鱼种排行</a>
+              <a href="#sessions-panel">钓鱼流水</a>
+            </div>
+          </section>
+          <section class="metrics" aria-label="核心渔获指标">
+            <span class="section-index" aria-hidden="true">02 / METRICS</span>
+            <div class="kpi-grid">
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-index" aria-hidden="true">01</span>
+                  <span class="kpi-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  </span>
+                </div>
+                <span class="kpi-label" title="按所选时段的上鱼数除以 MaaPetit 记录的垂钓小时数">每小时平均上鱼</span>
+                <div class="kpi-value">
+                  <strong id="hourly-catches">—</strong>
+                  <small id="hourly-unit"></small>
+                </div>
+                <p class="kpi-sub" id="recorded-duration">记录时长 —</p>
+              </article>
+
+              <article class="kpi-card kpi-rate">
+                <div class="kpi-head">
+                  <span class="kpi-index" aria-hidden="true">02</span>
+                  <svg class="rate-ring" id="rate-ring" viewBox="0 0 44 44" aria-hidden="true">
+                    <circle class="ring-track" cx="22" cy="22" r="18"/>
+                    <circle class="ring-fill" id="rate-ring-fill" cx="22" cy="22" r="18" stroke="url(#grad-ring)" stroke-dasharray="113.1" stroke-dashoffset="113.1"/>
+                  </svg>
+                </div>
+                <span class="kpi-label">上鱼率</span>
+                <div class="kpi-value">
+                  <strong id="rate">—</strong>
+                  <small id="rate-unit"></small>
+                </div>
+                <p class="kpi-sub" id="loss-sub">脱钩 — · 超时 —</p>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-index" aria-hidden="true">03</span>
+                  <div class="kpi-head-tags">
+                    <span class="mini-tag new-fish" id="new-catches-badge" hidden>新 <b id="new-catches">0</b></span>
+                    <span class="kpi-chip rare-chip" id="rare-rate">—</span>
+                  </div>
+                </div>
+                <span class="kpi-label">稀有收获</span>
+                <div class="kpi-value">
+                  <strong id="rare-total">—</strong>
+                  <small>尾</small>
+                </div>
+                <p class="kpi-sub kpi-rare-chips">
+                  <span class="mini-tag radiant">焕 <b id="radiant">—</b></span>
+                  <span class="mini-tag gold">金 <b id="gold">—</b></span>
+                  <span class="mini-tag purple">紫 <b id="purple">—</b></span>
+                </p>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-index" aria-hidden="true">04</span>
+                  <span class="kpi-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+                  </span>
+                </div>
+                <span class="kpi-label" id="extra-metric-label">累计总渔获</span>
+                <div class="kpi-value">
+                  <strong id="extra-metric-value">—</strong>
+                  <small id="extra-metric-unit">尾</small>
+                </div>
+                <p class="kpi-sub" id="sessions-summary-sub">共 — 场</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="panel rarity-card" aria-labelledby="rarity-title">
+            <span class="section-index" aria-hidden="true">03 / QUALITY &amp; TREND</span>
+            <div class="panel-head">
+              <div>
+                <h3 id="rarity-title">品质构成</h3>
+                <p class="panel-sub" id="rarity-summary">点选品质筛选鱼种，焕彩单独标记</p>
+              </div>
+              <span class="panel-meta" id="rarity-total-text">—</span>
+            </div>
+            <svg class="rarity-bar-svg" id="rarity-bar-svg" viewBox="0 0 600 12" preserveAspectRatio="none" role="img" aria-label="渔获品质分布条"></svg>
+            <div class="rarity-legend" id="rarity-legend">
+              <button class="legend-item radiant" type="button" data-quality="radiant" title="焕彩为附加高稀缺变体，基础品质仍计入对应金/紫/常规总数"><span class="swatch"></span>焕彩 <b id="legend-radiant">0</b><small id="pct-radiant"></small></button>
+              <span class="legend-divider" aria-hidden="true"></span>
+              <button class="legend-item gold" type="button" data-quality="gold"><span class="swatch"></span>金色 <b id="legend-gold">0</b><small id="pct-gold"></small></button>
+              <button class="legend-item purple" type="button" data-quality="purple"><span class="swatch"></span>紫色 <b id="legend-purple">0</b><small id="pct-purple"></small></button>
+              <button class="legend-item normal" type="button" data-quality="normal"><span class="swatch"></span>常规 <b id="legend-normal">0</b><small id="pct-normal"></small></button>
+            </div>
+          </section>
+
+          <section class="panel trend" aria-labelledby="trend-title">
+            <div class="panel-head">
+              <div>
+                <h3 id="trend-title">近 7 日趋势</h3>
+                <p class="panel-sub">按任务开始日期统计，点选柱形查看当日</p>
+              </div>
+              <span class="panel-meta trend-avg-meta"><span class="avg-line-swatch" aria-hidden="true"></span><span id="trend-avg">日均 — 尾</span></span>
+            </div>
+            <div class="trend-stage">
+              <svg class="trend-avg-svg" id="trend-avg-svg" viewBox="0 0 700 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div id="trend-chart" class="trend-chart" aria-label="日渔获趋势"></div>
+            </div>
+          </section>
+
+          <section class="panel mode-panel" aria-labelledby="modes-title">
+            <div class="panel-head">
+              <div>
+                <h3 id="modes-title">钓鱼模式对比</h3>
+                <p class="panel-sub">各模式渔获占比、时长与单位小时效率</p>
+              </div>
+              <span class="panel-meta" id="modes-summary">—</span>
+            </div>
+            <div id="mode-list" class="mode-list">
+              <p class="empty">读取模式统计中</p>
+            </div>
+          </section>
+
+          <section id="species-panel" class="panel species" aria-labelledby="species-title">
+            <span class="section-index" aria-hidden="true">04 / SPECIES</span>
+            <div class="panel-head">
+              <div>
+                <h3 id="species-title">鱼种排行</h3>
+                <p class="panel-sub" id="species-count">—</p>
+              </div>
+              <div class="sort-toggle" role="group" aria-label="鱼种排序方式">
+                <button class="chip-btn" id="sort-count" type="button" aria-pressed="true">按数量</button>
+                <button class="chip-btn" id="sort-rarity" type="button" aria-pressed="false">按稀有度</button>
+              </div>
+            </div>
+            <div id="trophy-shelf" class="trophy-shelf" hidden aria-label="高光稀有鱼种"></div>
+            <div class="species-controls">
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                </svg>
+                <input id="fish-search" type="search" aria-label="搜索鱼名" placeholder="搜索鱼种名称">
+              </div>
+              <div class="filter-pills" id="fish-quality-pills" role="group" aria-label="筛选鱼种品质">
+                <button class="pill-btn" type="button" data-quality="" aria-pressed="true">全部</button>
+                <button class="pill-btn radiant" type="button" data-quality="radiant" aria-pressed="false">焕彩</button>
+                <button class="pill-btn gold" type="button" data-quality="gold" aria-pressed="false">金色</button>
+                <button class="pill-btn purple" type="button" data-quality="purple" aria-pressed="false">紫色</button>
+                <button class="pill-btn normal" type="button" data-quality="normal" aria-pressed="false">常规</button>
+                <button class="reset-link-btn" id="fish-reset" type="button" hidden>重置筛选</button>
+              </div>
+            </div>
+            <ul class="fish-list" id="fish-list"><li class="empty">读取鱼种中</li></ul>
+          </section>
+
+          <section id="sessions-panel" class="panel sessions" aria-labelledby="sessions-title">
+            <span class="section-index" aria-hidden="true">05 / SESSIONS</span>
+            <div class="panel-head">
+              <div>
+                <h3 id="sessions-title">钓鱼流水</h3>
+                <p class="panel-sub" id="sessions-count">点击任意一场任务，可查看该次任务的完整统计</p>
+              </div>
+              <div class="sort-toggle" role="group" aria-label="流水排序方式">
+                <button class="chip-btn" id="sessions-sort-time" type="button" aria-pressed="true">按时间</button>
+                <button class="chip-btn" id="sessions-sort-rate" type="button" aria-pressed="false">按效率</button>
+              </div>
+            </div>
+            <div class="table-wrap" role="region" aria-labelledby="sessions-title" tabindex="0">
+              <table class="sessions-table">
+                <thead>
+                  <tr>
+                    <th scope="col">开始时间</th>
+                    <th scope="col">模式</th>
+                    <th scope="col">时长</th>
+                    <th scope="col" class="table-number">上鱼 / 抛竿</th>
+                    <th scope="col" class="table-number">尾/小时</th>
+                    <th scope="col">稀有</th>
+                    <th scope="col">状态</th>
+                  </tr>
+                </thead>
+                <tbody id="sessions-list">
+                  <tr><td class="empty" colspan="7">读取流水中</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <button class="quiet-button more-button" id="sessions-more" aria-controls="sessions-list" type="button" hidden>展开全部流水</button>
+          </section>
+        </div>
+        <div id="analysis" class="report-view" hidden>
+          <section class="panel analysis-hours" aria-labelledby="hour-title">
+            <span class="section-index" aria-hidden="true">01 / HOURLY</span>
+            <div class="panel-head">
+              <div><h3 id="hour-title">24 小时分布</h3><p class="panel-sub" id="hour-coverage"></p></div>
+              <div class="sort-toggle" role="group" aria-label="分时指标">
+                <button class="chip-btn" type="button" data-chart="catches" aria-pressed="true">上鱼数</button>
+                <button class="chip-btn" type="button" data-chart="rate" aria-pressed="false">效率</button>
+              </div>
+            </div>
+            <div class="view-figures" id="analysis-figures"></div>
+            <div class="hour-plot" id="hour-plot"></div>
+            <div class="plot-labels" aria-hidden="true"><span>00</span><span>04</span><span>08</span><span>12</span><span>16</span><span>20</span><span>24 时</span></div>
+            <p class="plot-detail" id="hour-detail" aria-live="polite"></p>
+          </section>
+          <section class="panel" aria-labelledby="heat-title">
+            <span class="section-index" aria-hidden="true">02 / HEATMAP</span>
+            <div class="panel-head"><div><h3 id="heat-title">近 7 日时段热力图</h3><p class="panel-sub" id="compare-days"></p></div></div>
+            <div class="heat-grid" id="heat-grid"></div>
+            <div class="heat-key"><span>未记录</span><i></i><span>少</span><i data-band="1"></i><i data-band="2"></i><i data-band="3"></i><i data-band="4"></i><span>多</span></div>
+            <p id="heat-detail" class="panel-sub" aria-live="polite"></p>
+          </section>
+          <section class="panel" aria-labelledby="calendar-title">
+            <span class="section-index" aria-hidden="true">03 / CALENDAR</span>
+            <div class="panel-head">
+              <div><h3 id="calendar-title">月度渔获</h3><p class="panel-sub" id="month-summary"></p></div>
+              <div class="month-control"><button type="button" class="chip-btn" id="prev-month">上月</button><button type="button" class="chip-btn" id="next-month">下月</button></div>
+            </div>
+            <div class="month-grid" id="month-grid"></div>
+            <p class="panel-sub" id="day-record"></p>
+          </section>
+        </div>
+        <div id="income" class="report-view" hidden>
+          <section class="panel income-panel" aria-labelledby="income-title">
+            <span class="section-index" aria-hidden="true">01 / VALUE</span>
+            <div class="panel-head"><div><h3 id="income-title">收益估算</h3><p class="panel-sub" id="valuation-coverage"></p></div><span class="panel-meta">单位 · 碎钱</span></div>
+            <div class="income-compare" id="income-compare"></div>
+            <div class="income-gain" id="income-gain"></div>
+            <p class="panel-sub" id="soup-split"></p>
+            <details class="income-options" id="income-options">
+              <summary>估算设置<span id="valuation-preset"></span></summary>
+              <form id="profit-form">
+                <fieldset class="weight-fields">
+                  <legend>星级权重（按比例折算）</legend>
+                  <label>一星<input name="one" type="number" min="0" max="100" step="any" value="65" required></label>
+                  <label>二星<input name="two" type="number" min="0" max="100" step="any" value="30" required></label>
+                  <label>三星<input name="three" type="number" min="0" max="100" step="any" value="5" required></label>
+                </fieldset>
+                <label>时鱼汤熟练度<select name="tier"><option value="1">入门 ×1.00</option><option value="1.1">掌握 ×1.10</option><option value="1.15">熟练 ×1.15</option><option value="1.2" selected>完美 ×1.20</option><option value="custom">自定义</option></select></label>
+                <label id="custom-tier" hidden>倍率<input name="multiplier" type="number" min="1" max="5" step="0.01" value="1.2" required></label>
+                <label>入锅范围<select name="cook"><option value="normal">仅普通鱼</option><option value="all">全部可入锅鱼种</option></select></label>
+                <label>焕彩个体<select name="radiant"><option value="keep">保留，不计入收益</option><option value="sell">按三星价直卖</option></select></label>
+                <div class="settings-actions"><button class="quiet-button" type="submit">应用设置</button><button class="chip-btn" type="button" id="reset-profit">恢复默认</button></div>
+              </form>
+            </details>
+          </section>
+          <section class="panel" aria-labelledby="outlook-title">
+            <span class="section-index" aria-hidden="true">02 / FORECAST</span>
+            <div class="panel-head"><div><h3 id="outlook-title">按当前效率预估</h3><p class="panel-sub">按所选时段的垂钓时薪推算，未计加工耗时。</p></div></div>
+            <div class="table-wrap"><table class="income-table"><thead><tr><th>垂钓时长</th><th>生鱼直卖</th><th>时鱼汤方案</th></tr></thead><tbody id="income-outlook"></tbody></table></div>
+            <p class="panel-sub" id="income-best"></p>
+          </section>
+          <section class="panel" aria-labelledby="contribution-title">
+            <span class="section-index" aria-hidden="true">03 / BREAKDOWN</span>
+            <div class="panel-head"><div><h3 id="contribution-title">鱼种收益贡献</h3><p class="panel-sub">按预计直卖收入排序</p></div><span class="panel-meta" id="income-species"></span></div>
+            <div id="income-rows" class="income-rows"></div>
+            <p class="panel-sub" id="income-unknown"></p>
+          </section>
+        </div>
+      </section>
+
+      <aside id="live" class="live-panel" aria-labelledby="live-title">
+        <div class="console-head">
+          <div class="console-title">
+            <span class="console-dot" id="console-dot" aria-hidden="true"></span>
+            <div>
+              <div class="console-heading-row">
+                <h2 id="live-title">实时日志</h2>
+                <span class="console-live-tag" id="console-live-tag">2.8 秒刷新</span>
+              </div>
+              <p class="log-count" id="log-count">等待日志</p>
+            </div>
+          </div>
+          <div class="log-actions">
+            <button class="console-btn compact-toggle" id="log-compact" type="button" aria-pressed="true" title="切换精简日志 / 完整原文">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              <span id="log-compact-label">精简</span>
+            </button>
+            <button class="console-btn" id="copy-logs" type="button" title="复制当前筛选日志">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>复制</span>
+            </button>
+            <button class="console-btn" id="log-latest" type="button" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+              <span id="log-latest-label">最新</span>
+            </button>
+            <button class="console-btn pause-button" id="pause" type="button" aria-pressed="false" title="暂停 / 继续实时日志 (P)">
+              <svg class="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              <svg class="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span id="pause-label">暂停</span>
+            </button>
+          </div>
+        </div>
+        <div class="console-controls">
+          <div class="console-search-row">
+            <label class="visually-hidden" for="log-search">搜索日志</label>
+            <input id="log-search" type="search" placeholder="搜索日志或来源">
+            <div class="custom-select console-select" id="level-select-wrap" data-open="false">
+              <button class="select-trigger" id="level-select-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="level-select-menu" aria-label="筛选日志级别">
+                <svg class="filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <path d="M3 6h18M6 12h12M10 18h4"/>
+                </svg>
+                <span id="level-select-label">全部级别</span>
+                <svg class="trigger-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </button>
+              <div class="select-menu" id="level-select-menu" role="listbox" aria-label="日志级别选项"></div>
+            </div>
+          </div>
+          <div class="console-chips" id="log-quick-chips" role="group" aria-label="快捷日志级别">
+            <button class="console-chip" type="button" data-quick-level="" aria-pressed="true">全部</button>
+            <button class="console-chip" type="button" data-quick-level="catch_only" aria-pressed="false">渔获</button>
+            <button class="console-chip" type="button" data-quick-level="pond" aria-pressed="false" title="只看明确提到鱼塘或河钓的日志">鱼塘</button>
+            <button class="console-chip" type="button" data-quick-level="focus" aria-pressed="false">任务</button>
+            <button class="console-chip" type="button" data-quick-level="success" aria-pressed="false">成功</button>
+            <button class="console-chip" type="button" data-quick-level="warn_error" aria-pressed="false">警错</button>
+          </div>
+        </div>
+        <div class="log-scroll" id="log-scroll" tabindex="0" aria-label="日志列表">
+          <ol id="log-list" class="log-list"><li class="empty">等待同步</li></ol>
+        </div>
+      </aside>
+      <footer class="site-note">MaaPetit · 个人渔获记录<span>星布谷地非官方社区工具</span><a href="/fishing/source" target="_blank" rel="noopener noreferrer">项目源码 · AGPL-3.0</a></footer>
+    </div>
+  </main>
+  <dialog class="glass-window" id="space-dialog" aria-labelledby="space-title">
+    <div class="window-head">
+      <div><span class="section-index" aria-hidden="true">01 / SPACES</span><h2 id="space-title">切换秘钥</h2></div>
+      <button class="icon-button" id="space-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="space-list" class="space-list"></div>
+    <form id="space-form" class="space-bind">
+      <label class="field-label" for="space-secret">追加查看秘钥</label>
+      <input id="space-secret" type="password" maxlength="256" required autocomplete="off" placeholder="输入秘钥或原查看口令">
+      <button class="space-primary" type="submit">下一步</button>
+    </form>
+    <p id="space-feedback" class="form-error" role="alert"></p>
+    <div class="space-foot"><a href="home#downloads">下载客户端 ↗</a><a href="admin">秘钥管理 ↗</a></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" data-visible="false"></div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+services:
+  dashboard:
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      VMP_PUBLIC_URL: "${VMP_PUBLIC_URL:-}"
+      VMP_TRUST_PROXY: "${VMP_TRUST_PROXY:-0}"
+      VMP_SOURCE_URL: "${VMP_SOURCE_URL:-}"
+    volumes:
+      - dashboard-data:/state
+      - ./downloads:/downloads:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  dashboard-data:
