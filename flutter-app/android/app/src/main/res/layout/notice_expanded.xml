@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <include layout="@layout/notice_header" />
+    <LinearLayout android:id="@+id/notice_metrics" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="3dp"
+        android:paddingStart="2dp" android:paddingEnd="2dp" android:orientation="vertical" />
+    <LinearLayout android:id="@+id/notice_spaces" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical"
+        android:divider="@drawable/notice_divider" android:showDividers="beginning|middle" />
+</LinearLayout>

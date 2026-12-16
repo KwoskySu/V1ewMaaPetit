@@ -31,6 +31,10 @@
       </svg>
     </button>
     <a href="/fishing/" class="home-link">网页登录 <span aria-hidden="true">↗</span></a>
+    <a class="suaf-download" href="/fishing/downloads/SuAutoFish-0.1.4.exe" download="SuAutoFish-0.1.4.exe" title="SuAutoFish 0.1.4 · Windows x64 · 适配 MaaPetit 0.2.6-beta.6 / beta.7 · 对应源码 github.com/KwoskySu/SuAutoFish">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <span>MAA策略优化安装器</span>
+    </a>
   </header>
   <main class="frame home-main">
     <section class="hero-banner" data-compact="false" aria-labelledby="home-title">
@@ -54,7 +58,7 @@
       </svg>
       <div><p><strong>仅同步钓鱼数据</strong>本项目为免费开源软件。电脑端仅将本地 MAA 所选账本的渔获记录、钓鱼状态和脱敏日志上传到看板服务器，不收集或上传与钓鱼无关的本机数据。</p>
         <p>在采集电脑开启同步。手机、网页或其他电脑使用同一把秘钥和二次密码登录即可查看，无需在查看设备安装 MAA。采集电脑关机后仍可查看最后一次上报的记录。</p>
-        <p>查看空间数据需登录。站点运营者管理服务器上的存储，请仅向可信站点同步。试用秘钥仅供试用，如需常用秘钥，请联系本站管理员添加。</p></div>
+        <p>查看空间数据需登录。站点运营者管理服务器上的存储，请仅向可信站点同步。试用秘钥可查看和采集自己的数据。需要常用秘钥请联系本站管理员。</p></div>
     </aside>
     <section id="downloads" aria-labelledby="download-title">
       <div class="download-heading">
@@ -67,7 +71,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 1"/></svg>
         </button>
       </div>
-      <p class="download-help">已有客户端可在「偏好设置 → 检查更新」获取新版。下载支持断点续传和自动重试。<a href="/fishing/downloads/">轻量下载页 ↗</a></p>
+      <p class="download-help"><strong>Windows 必须更新到 2.2.7。</strong> 旧版遇到 426 或登录失效，请从托盘退出旧版再更新。安卓 2.2.6 可继续使用。<a href="/fishing/downloads/">分段续传下载 ↗</a></p>
       <div class="download-grid">
         <article class="app-card kpi-card" data-platform="windows">
           <div class="app-heading">
@@ -76,7 +80,7 @@
             </span>
           <div><h3>Windows 电脑版 <span class="client-version">{{windows_version}}</span></h3><small>Windows 10/11 · 64 位 · 免安装</small></div>
           </div>
-          <p>支持 MaaPetit 鱼塘自动钓鱼，修复多场漏计。升级采集端并同步后，网页和应用会补齐账本内的鱼塘河钓记录。</p>
+          <p>常用和试用秘钥均可查看、采集各自空间的渔获。支持按账号选择本地钓鱼账本。</p>
           <div class="app-actions">
             <a class="home-link" href="/fishing/downloads/V1ewMaaPetit.exe" download="V1ewMaaPetit.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg> 下载 Windows 版</a>
             <span class="file-size">{{windows_size}}</span>
@@ -90,7 +94,7 @@
             </span>
           <div><h3>Android 手机版 <span class="client-version">{{android_version}}</span></h3><small>Android 8.0+ · APK</small></div>
           </div>
-          <p>单独查看鱼塘河钓的上鱼效率、鱼种与收益。通知栏可添加「今日鱼塘」和「钓鱼模式」。覆盖升级保留多秘钥和通知设置。</p>
+          <p>在线未钓鱼时显示「待机中」。任务完成或提前结束会分别通知，并附上鱼数和用时。可选「今日鱼塘」，覆盖升级保留秘钥和通知设置。</p>
           <div class="app-actions">
             <a class="home-link" href="/fishing/downloads/V1ewMaaPetit.apk" download="V1ewMaaPetit.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg> 下载 Android 版</a>
             <span class="file-size">{{android_size}}</span>
@@ -99,7 +103,7 @@
           <details class="checksum" hidden><summary>查看 SHA-256 校验值</summary><code></code></details>
         </article>
       </div>
-      <p class="home-note">Windows 请先从托盘退出旧版，运行新程序并确认管理员权限。联机工具适用于 16∶9 游戏窗口，游戏顶部显示次数。联机丢出免登录，支持「丢在地上」二次确认。食物分享请双方更新并登录，断线自动重连，任一方切出游戏或按 F10 即停止。公共配对线路只交换加密状态。</p>
+      <p class="home-note">电脑端读取本地渔获账本并同步到本站。短时断线后自动重连，手机和网页可查看最近一次同步的统计。</p>
       <p class="home-note">Android 覆盖安装要求应用标识和签名匹配。自行构建的客户端请在登录页填写本站地址，必要时手动开启后台通知。</p>
     </section>
   </main>
@@ -107,13 +111,13 @@
   <footer class="frame site-note">
     <span>星布谷地非官方社区工具</span>
     <a href="/fishing/maapetit" target="_blank" rel="noopener noreferrer">MaaPetit 原项目 · github.com/architect9331/MaaPetit ↗</a>
-    <a href="/fishing/admin">秘钥管理 ↗</a>
+    <a href="/fishing/admin" title="按类型和状态筛选，快速管理常用秘钥与试用名额">秘钥管理 ↗</a>
   <a href="/fishing/source" target="_blank" rel="noopener noreferrer">项目源码 · AGPL-3.0</a></footer>
   <dialog id="trial-dialog" aria-labelledby="trial-title">
     <div class="trial-head"><span class="section-index">FREE TRIAL</span><button type="button" class="icon-button" id="trial-close" aria-label="关闭试用窗口">×</button></div>
     <h2 id="trial-title">领取试用秘钥</h2>
     <p class="trial-info">本看板支持自行部署。电脑端仅同步本地 MAA 钓鱼日志数据，包括渔获记录、钓鱼状态和脱敏的钓鱼日志，不收集或上传其他无关的本机数据。</p>
-    <p class="trial-info">查看渔获明细与日志需要对应秘钥和二次密码。请勿分享登录信息。试用秘钥仅供试用，如需常用秘钥，请联系本站管理员添加。</p>
+    <p class="trial-info">查看渔获明细与日志需要对应秘钥和二次密码。请勿分享登录信息。试用秘钥可查看和采集自己的数据。需要常用秘钥请联系本站管理员。</p>
     <div class="trial-plan"><strong id="trial-duration">正在查询试用名额…</strong>
       <p>领取时不计时，首次设密并成功登录后开始计时，到期后停止查看与同步。</p>
       <p>同一设备或同一网络出口每 20 分钟限领一次。为防重复领取，仅使用匿名浏览器标识和网络地址摘要。</p>

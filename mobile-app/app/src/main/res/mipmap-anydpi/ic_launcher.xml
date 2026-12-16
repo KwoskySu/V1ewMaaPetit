@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/launcher_base" />
+    <foreground>
+        <inset android:drawable="@drawable/yunguo" android:inset="16%"/>
+    </foreground>
+    <monochrome>
+        <inset android:drawable="@drawable/stat_notify_yunguo" android:inset="18%"/>
+    </monochrome>
+</adaptive-icon>

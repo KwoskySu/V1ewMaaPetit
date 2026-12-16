@@ -96,7 +96,7 @@ TABLES = {
 }
 
 
-def initialize(path):
+def initialize(path, *, grant_existing=False):
     with closing(database(path)) as db, db:
         db.execute("PRAGMA journal_mode=WAL")
         # No executescript: keep DDL and every legacy row in the same transaction.
@@ -171,6 +171,27 @@ def initialize(path):
             can_view INTEGER NOT NULL, can_sync INTEGER NOT NULL, expires_at INTEGER NOT NULL)""")
         db.execute("CREATE INDEX IF NOT EXISTS client_space ON client_sessions(key_id)")
         db.execute("CREATE INDEX IF NOT EXISTS client_expiry ON client_sessions(expires_at)")
+        # A separate table keeps the legacy client_sessions schema readable
+        # during a rollback. Never infer a platform for an entire shared key.
+        db.execute("""CREATE TABLE IF NOT EXISTS client_platform (
+            session_hash TEXT PRIMARY KEY REFERENCES client_sessions(session_hash) ON DELETE CASCADE,
+            platform TEXT NOT NULL CHECK(platform IN ('windows','android')))""")
+        db.execute("CREATE TABLE IF NOT EXISTS permission_migrations (name TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)")
+        if grant_existing and db.execute("INSERT OR IGNORE INTO permission_migrations VALUES ('space-view-sync-227', ?)", (stamp,)).rowcount:
+            # Opt-in for self-hosters. A normal upgrade preserves existing read-only keys.
+            # Later explicit restrictions by the administrator remain in force.
+            db.execute("""UPDATE access_keys SET can_view=1, can_sync=1, updated_at=?
+                          WHERE key_type IN ('regular','trial') AND enabled=1
+                          AND (expires_at IS NULL OR expires_at>?) AND (can_view=0 OR can_sync=0)""",
+                       (stamp, stamp))
+            # Only the same current credential can inherit the grant. In
+            # particular, never merge the old default viewer/publisher roles.
+            db.execute("""UPDATE client_sessions SET can_view=1, can_sync=1
+                          WHERE expires_at>? AND (can_view=0 OR can_sync=0) AND EXISTS (
+                              SELECT 1 FROM access_keys k WHERE k.key_id=client_sessions.key_id
+                              AND k.key_hash=client_sessions.credential AND k.enabled=1
+                              AND k.key_type IN ('regular','trial') AND (k.expires_at IS NULL OR k.expires_at>?))""",
+                       (stamp, stamp))
         db.execute("""CREATE TABLE IF NOT EXISTS trial_cooldowns (
             fingerprint TEXT PRIMARY KEY, next_at INTEGER NOT NULL)""")
         db.execute("CREATE INDEX IF NOT EXISTS trial_next ON trial_cooldowns(next_at)")
@@ -213,7 +234,8 @@ def usable(row):
 
 def public_key(row):
     return {"keyId": row["key_id"], "label": row["label"], "canView": bool(row["can_view"]),
-            "canSync": bool(row["can_sync"]), "enabled": bool(row["enabled"]), "expiresAt": row["expires_at"],
+            "canSync": bool(row["can_sync"]),
+            "enabled": bool(row["enabled"]), "expiresAt": row["expires_at"],
             "keyType": row["key_type"], "trialMinutes": row["trial_minutes"], "trialStartedAt": row["started_at"],
             "timeText": row["time_text"]}
 
@@ -371,13 +393,15 @@ class Access:
                 row = self.identify(db, token, viewer)
         return row
 
-    def issue_client(self, db, token, row):
+    def issue_client(self, db, token, row, platform=None):
         raw = "vmp2." + secrets.token_urlsafe(32)
         stamp = now_ms()
         db.execute("DELETE FROM client_sessions WHERE expires_at<=?", (stamp,))
         db.execute("INSERT INTO client_sessions VALUES(?,?,?,?,?,?)",
                    (self.sign("client:"+raw), self.token_hash(token), row["key_id"],
                     row["can_view"], row["can_sync"], stamp + CLIENT_LIFETIME))
+        if platform in ("windows", "android"):
+            db.execute("INSERT INTO client_platform VALUES(?,?)", (self.sign("client:"+raw), platform))
         return raw
 
     def client(self, db, token):
@@ -386,8 +410,9 @@ class Access:
         stamp = now_ms()
         tag = self.sign("client:"+token)
         row = db.execute("""SELECT k.*, s.can_view AS session_view, s.can_sync AS session_sync,
-                            s.expires_at AS session_until
+                            s.expires_at AS session_until, p.platform AS session_platform
                             FROM client_sessions s JOIN access_keys k ON k.key_id=s.key_id
+                            LEFT JOIN client_platform p ON s.session_hash=p.session_hash
                             WHERE s.session_hash=? AND s.expires_at>?""", (tag, stamp)).fetchone()
         if not row:
             return None
@@ -496,7 +521,7 @@ class Access:
             notes = string_field(data,"notes","" if fresh else row["notes"],500)
             custom = string_field(data,"timeText","" if fresh else row["time_text"],64)
             flags = []
-            for prop, col, initial in (("canView","can_view",True),("canSync","can_sync",False),("enabled","enabled",True)):
+            for prop, col, initial in (("canView","can_view",True),("canSync","can_sync",True),("enabled","enabled",True)):
                 value = data.get(prop,initial if fresh else bool(row[col]))
                 if type(value) is not bool:
                     raise Problem(400,"invalid_permissions")

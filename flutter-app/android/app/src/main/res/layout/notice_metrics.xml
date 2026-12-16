@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="18dp" android:orientation="horizontal">
+    <TextView android:id="@+id/metric_label_1" style="@style/NoticeText.Side" />
+    <TextView android:id="@+id/metric_value_1" style="@style/NoticeText.Metric" />
+    <TextView android:id="@+id/metric_label_2" style="@style/NoticeText.Side" />
+    <TextView android:id="@+id/metric_value_2" style="@style/NoticeText.Metric" />
+</LinearLayout>

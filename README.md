@@ -1,10 +1,30 @@
 # V1ewMaaPetit
 
-《星布谷地》[MaaPetit](https://github.com/architect9331/MaaPetit) 的自托管渔获看板。支持总览、渔获分析、收益估算、鱼塘河钓、实时日志和多秘钥管理。
+**托管服务已经停止。** 本项目现有源码已全部开放，作者不再提供服务器、账号、在线同步或安装包下载。为避免影响游戏环境，已移除可能被滥用的自动操作代码。账本采集、渔获看板、分析、日志及手机通知仍可自行部署使用。
 
-**[打开演示站](https://xbgdf.kwoskysudec.org/)** · [部署](#部署) · [接入采集端](#接入采集端) · [公网访问](#公网访问)
+《星布谷地》[MaaPetit](https://github.com/architect9331/MaaPetit) 的自托管渔获看板，支持总览、渔获分析、收益估算、鱼塘河钓、实时日志和多秘钥管理。
 
-这里只发布网页和服务端。部署后使用自己的数据库和管理员口令，不会自动连接演示站。Windows 与 Android 客户端可从演示站的下载区获取，接入自建站前请核对客户端中的服务器地址。
+**[项目公告](https://xbgdf.kwoskysudec.org/)** · [部署](#部署) · [接入采集端](#接入采集端) · [公网访问](#公网访问)
+
+**完整开源版**　Windows 2.2.7 · Android 2.2.6 · [AGPL-3.0-only](LICENSE)
+
+电脑采集本机 MaaPetit 账本和脱敏钓鱼日志，上传到自己的看板服务器。网页、Windows 和安卓可以同时查看同一空间。项目免费，默认只连接本机。
+
+| 源码 | 内容 |
+| --- | --- |
+| [服务端](server.py) · [秘钥与权限](dashboard_keys.py) · [统计](fishing_report.py) | Python、SQLite、多空间、试用、二次密码、实时状态与升级接口 |
+| [网页](web/) | 首页、管理后台、下载、渔获分析、收益与 2.8 秒日志刷新 |
+| [Flutter 客户端](flutter-app/) | Windows 采集与看板、Android 看板、通知栏、应用内更新 |
+| [采集适配](publisher.py) · [同步工作进程](sync_worker.py) | Python 采集、账本、脱敏、断线恢复与补传 |
+| [部署示例](deploy/) · [测试](tests/) | Caddy、systemd、Docker Compose、服务端与客户端验证 |
+
+[从源码构建两端](flutter-app/README.md) · [第三方与素材说明](NOTICE.md)
+
+**权限**　有效常用秘钥和试用秘钥默认可查看、采集各自空间。自托管升级保留已有秘钥的限制。如确实需要一次性为所有有效空间补齐查看、上报权限，请先备份，再用 `--grant-existing-space-rights` 启动一次。该选项会让原来的只读秘钥也能写入自己的账本。
+
+## 快速运行
+
+安装 Python 3.10 或更高版本，打开终端，在源码根目录执行 `python server.py --state ./state`。浏览器访问 [管理后台](http://127.0.0.1:8787/fishing/admin)，首次启动生成的独立口令位于 `state/管理员口令.txt`。请勿将状态目录上传到 GitHub。
 
 ## 部署
 
@@ -87,6 +107,13 @@ VMP_TRUST_PROXY=1
 **Python** 将 `--public-url https://fish.example.org --trust-proxy` 追加到启动命令。
 
 只有在后端仅允许可信代理接入、且代理覆盖 `X-Real-IP` 时才启用代理信任。不要直接暴露 8787 端口。公网入口应使用域名访问，健康检查地址为 `/healthz`。
+
+## 开发与验证
+
+- 在项目根目录运行 `python -m unittest discover -s tests -p "test_*.py"`。Windows 如需测试历史采集器，请先安装 `desktop-app/requirements.txt`。服务端运行本身不依赖这些包。
+- 执行 `flutter test --no-pub` 和 `flutter analyze --no-pub` 前，先在 `flutter-app` 运行 `flutter pub get`。
+- HTTPS 自建站可以安装 `requirements.txt` 中的可选二维码依赖。下载页由本站提供文件，重启时计算摘要。独立的 [SuAutoFish](https://github.com/KwoskySu/SuAutoFish) 安装器是可选项，不包含在客户端更新中。
+- `desktop-app` 和 `mobile-app` 同时保存历史 1.x 实现以供查阅。当前双端从 `flutter-app` 构建。历史 APK 不支持当前二次密码流程，勿用于新部署。旧版 Python 定时任务仅供已有独立发布配置使用，新部署直接用 Windows 客户端开启采集。
 
 ## 许可
 

@@ -1,0 +1,28 @@
+name: fishing
+description: 星布谷地渔获助手
+publish_to: none
+version: 2.2.7+18
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  crypto: ^3.0.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/yunguo.png
+    - assets/rod.webp
+    - assets/starry.webp
+    - assets/meadow.webp
+    - assets/field-guide.webp
+    - assets/planet.webp

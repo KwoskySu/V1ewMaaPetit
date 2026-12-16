@@ -123,7 +123,7 @@
       timer = setInterval(count, 1000);
       count();
     } else if (!info.available) {
-      status.textContent = "试用名额已领完，请联系本站管理员补充。";
+      status.textContent = "试用名额已领完，请联系开发者补充。";
     } else {
       claim.disabled = false;
     }

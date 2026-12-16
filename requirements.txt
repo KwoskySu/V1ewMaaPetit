@@ -1,0 +1,2 @@
+# Optional for QR codes on HTTPS deployments. The base server runs on the standard library.
+qrcode==8.2

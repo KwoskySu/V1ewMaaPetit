@@ -30,25 +30,52 @@
     <form method="post" action="admin/logout"><button class="quiet-button" type="submit">退出管理</button></form>
   </header>
   <main class="frame admin-main">
-    <section class="admin-banner glass-pane">
-      <span class="section-index" aria-hidden="true">01 / ACCESS</span>
-      <h1>秘钥管理</h1>
-      <p id="admin-stats" aria-live="polite">正在读取秘钥…</p>
-      <button id="new-key" type="button" class="space-primary">＋ 新建秘钥</button>
-      <button id="new-trial" type="button" class="quiet-button">＋ 补充试用名额</button>
+    <section class="admin-banner" aria-labelledby="keys-heading">
+      <div>
+        <h1 id="keys-heading">秘钥管理</h1>
+        <p id="admin-stats" aria-live="polite">正在读取…</p>
+      </div>
+      <div class="admin-create">
+        <button id="new-key" type="button" class="space-primary">＋ 新建秘钥</button>
+        <button id="new-trial" type="button" class="quiet-button">添加试用名额</button>
+      </div>
     </section>
-    <section aria-labelledby="keys-heading">
+    <section class="key-list-panel glass-pane" aria-label="秘钥列表">
       <div class="admin-tools">
-        <div><span class="section-index" aria-hidden="true">02 / SPACES</span><h2 id="keys-heading">数据空间</h2></div>
-        <input class="space-input" id="admin-filter" type="search" aria-label="筛选秘钥" placeholder="名称、设备或备注">
-        <button type="button" class="quiet-button" id="reload-keys">刷新</button>
+        <div class="key-filters" role="group" aria-label="按类型和状态筛选">
+          <button type="button" data-group="all" aria-pressed="true">全部</button>
+          <button type="button" data-group="regular" aria-pressed="false">常用</button>
+          <button type="button" data-group="trial" aria-pressed="false">试用</button>
+          <button type="button" data-group="stock" aria-pressed="false">待领取</button>
+          <button type="button" data-group="unavailable" aria-pressed="false">已失效</button>
+        </div>
+        <div class="key-search">
+          <input class="space-input" id="admin-filter" type="search" aria-label="搜索秘钥" placeholder="搜索名称、前缀、备注或设备">
+          <button type="button" class="quiet-button" id="reload-keys">刷新</button>
+        </div>
       </div>
       <p id="admin-notice" class="form-error" role="status"></p>
+      <div class="key-columns" aria-hidden="true">
+        <span>名称 / 秘钥前缀</span><span>状态</span><span>数据权限</span><span>有效期</span><span>累计渔获</span><span>操作</span>
+      </div>
       <div id="admin-rows" class="admin-rows"></div>
+      <div id="key-pages" class="key-pages" hidden>
+        <span id="page-summary"></span>
+        <button id="page-before" class="chip-btn" type="button">上一页</button>
+        <button id="page-after" class="chip-btn" type="button">下一页</button>
+      </div>
     </section>
     <footer class="site-note">时间均为北京时间<span>星布谷地非官方社区工具</span><a href="/fishing/source" target="_blank" rel="noopener noreferrer">项目源码 · AGPL-3.0</a></footer>
   </main>
 
+  <dialog id="key-details" class="glass-window" aria-labelledby="detail-title">
+    <div class="window-head"><h2 id="detail-title">秘钥详情</h2>
+      <button class="icon-button" type="button" data-close aria-label="关闭">×</button>
+    </div>
+    <dl id="detail-facts" class="key-facts"></dl>
+    <div class="key-actions" id="detail-actions"></div>
+    <p class="form-error" id="detail-error" role="alert"></p>
+  </dialog>
   <dialog id="key-editor" class="glass-window" aria-labelledby="editor-title">
     <form id="key-form">
       <div class="window-head">
@@ -56,38 +83,44 @@
         <button class="icon-button" type="button" data-close aria-label="关闭">×</button>
       </div>
       <fieldset class="key-fields" id="key-fields">
-        <label>秘钥类型<select class="space-input" name="keyType"><option value="regular">常用秘钥</option><option value="trial">试用秘钥 · 主页领取</option></select></label>
-        <label>空间名称<input class="space-input" name="label" maxlength="48" required placeholder="例如，家中电脑"></label>
-        <label>备注<textarea class="space-input" name="notes" maxlength="500" rows="2"></textarea></label>
+        <label>名称<input class="space-input" name="label" maxlength="48" required placeholder="例如，家中电脑" autofocus></label>
+        <label id="type-row">类型<select class="space-input" name="keyType"><option value="regular">常用秘钥</option><option value="trial">试用名额</option></select></label>
         <div class="trial-admin" id="trial-settings" hidden>
-          <label>试用时长（分钟）<input class="space-input" name="trialMinutes" type="number" inputmode="numeric" min="1" max="5256000" step="1" placeholder="首次验证成功后开始计时"></label>
-          <label id="stock-quantity">名额数量（1–50）<input class="space-input" type="number" name="quantity" min="1" max="50" value="1" step="1"></label>
-          <small class="field-help" id="trial-help">每个名额对应独立空账本。用户领取时生成随机高强度秘钥，领取后不会再次分配。领取间隔固定为 20 分钟。</small>
+          <label>时长（分钟）<input class="space-input" name="trialMinutes" type="number" inputmode="numeric" min="1" max="5256000" step="1" placeholder="请输入分钟数"></label>
+          <label id="stock-quantity">份数<input class="space-input" type="number" name="quantity" min="1" max="50" value="1" step="1"></label>
+          <small class="field-help" id="trial-help"></small>
         </div>
-        <label id="fixed-expiry">有效期至（北京时间，留空长期有效）<input class="space-input" name="expires" type="datetime-local" step="1"></label>
-        <label>剩余时间显示文案<input class="space-input" name="timeText" maxlength="64" placeholder="例如，星海体验 · 还剩 {剩余}"></label>
-        <small class="field-help">留空显示默认时间。可用 {剩余} 插入倒计时，有效期有限时未填占位符会自动追加剩余时间。此文案公开给本空间用户，不要填写秘钥。</small>
+        <label id="fixed-expiry">到期时间 <small>留空为长期有效 · 北京时间</small><input class="space-input" name="expires" type="datetime-local" step="1"></label>
         <div class="flag-row">
-          <label><input type="checkbox" name="view" checked> 允许查看</label>
-          <label><input type="checkbox" name="sync" checked> 允许上报</label>
+          <label><input type="checkbox" name="view" checked> 查看</label>
+          <label><input type="checkbox" name="sync" checked> 上报</label>
           <label><input type="checkbox" name="enabled" checked> 启用</label>
         </div>
+        <details class="admin-extra" id="extra-options">
+          <summary>备注与显示文案</summary>
+          <label>管理员备注<textarea class="space-input" name="notes" maxlength="500" rows="2"></textarea></label>
+          <label>用户看到的有效期说明<input class="space-input" name="timeText" maxlength="64" placeholder="例如，试用还剩 {剩余}"></label>
+          <small class="field-help">留空自动显示。用 {剩余} 插入倒计时，请勿填写秘钥。</small>
+        </details>
       </fieldset>
       <fieldset id="generator" class="key-fields">
-        <label>生成方式<select class="space-input" id="key-kind">
-          <option value="strong">高强度字母数字 · 20–24 位</option>
-          <option value="digits">随机纯数字 · 6–32 位</option>
-          <option value="custom">手动指定 · 6–64 位</option>
-        </select></label>
-        <div class="length-row" id="length-row">
-          <label>位数 <input type="number" id="key-length" class="space-input" step="1" min="20" max="24" value="24" required></label>
-          <div id="quick-lengths"></div>
-        </div>
-        <label for="draft-secret" id="draft-label">候选秘钥</label>
-        <div class="space-entry">
-          <input class="space-input" id="draft-secret" autocomplete="off" spellcheck="false" required readonly maxlength="96">
-          <button class="chip-btn" type="button" id="roll-key">重新生成</button>
-        </div>
+        <details class="admin-extra" id="generator-options">
+          <summary id="generator-label">自动生成 · 24 位随机秘钥</summary>
+          <label>生成方式<select class="space-input" id="key-kind">
+            <option value="strong">随机字母和数字（20–24 位）</option>
+            <option value="digits">随机数字（6–32 位）</option>
+            <option value="custom">自己填写（6–64 位）</option>
+          </select></label>
+          <div class="length-row" id="length-row">
+            <label>位数 <input type="number" id="key-length" class="space-input" step="1" min="20" max="24" value="24" required></label>
+            <div id="quick-lengths"></div>
+          </div>
+          <label for="draft-secret" id="draft-label">秘钥预览</label>
+          <div class="space-entry">
+            <input class="space-input" id="draft-secret" autocomplete="off" spellcheck="false" required readonly maxlength="64">
+            <button class="chip-btn" type="button" id="roll-key">换一组</button>
+          </div>
+        </details>
         <small id="key-warning"></small>
       </fieldset>
       <p class="form-error" id="editor-error" role="alert"></p>

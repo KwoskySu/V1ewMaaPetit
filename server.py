@@ -71,9 +71,11 @@ PACKAGES = {
     "V1ewMaaPetit.apk": ("android", "application/vnd.android.package-archive", "mobile-app"),
 }
 
+MIN_WINDOWS = "2.2.7"
+APP_AGENT = re.compile(r"V1ewMaaPetit/([0-9]{1,6}\.[0-9]{1,6}(?:\.[0-9]{1,6})?)\Z")
 CLIENT_VERSIONS = {
-    "windows": ("2.2.5", 16, "支持 MaaPetit 鱼塘河钓，修复多场合并漏计。开启同步后会从本机账本重算。可单独查看鱼塘效率、鱼种、流水、收益与白线策略。保留联机自动重连和丢出二次确认。"),
-    "android": ("2.2.5", 16, "新增鱼塘河钓筛选、白线策略和通知栏「今日鱼塘」。支持应用内下载和断点续传，请直接覆盖安装。采集电脑也请升级，以补齐鱼塘历史记录。"),
+    "windows": ("2.2.7", 18, "查看 MaaPetit 渔获、鱼塘河钓和实时日志。支持本机账本采集、断线自动重连和按空间隔离数据。"),
+    "android": ("2.2.6", 17, "未钓鱼时显示「待机中」。钓鱼完成与手动停止、任务中断分别提醒，支持多账号和通知栏设置。可在应用内下载并覆盖安装，保留原设置。"),
 }
 
 
@@ -82,11 +84,32 @@ PART_BYTES = 512 * 1024
 PART_ROUTE = re.compile(r"downloads/parts/([a-f0-9]{64})/(0|[1-9][0-9]{0,4})\.bin\Z")
 
 
+# SuAutoFish is an independent download. It must never be offered as a
+# V1ewMaaPetit client update or change the Android and Windows version gates.
+SUAF_INSTALLER = "SuAutoFish-0.1.4.exe"
+SUAF_DOWNLOADS = (SUAF_INSTALLER, "SuAutoFish-0.1.3.exe")
+
+
+def suaf_download(directory, name=SUAF_INSTALLER):
+    if name not in SUAF_DOWNLOADS:
+        return None
+    path = directory / name
+    if not path.is_file() or path.is_symlink() or path.stat().st_size == 0:
+        return None
+    digest = hashlib.sha256()
+    with path.open("rb") as contents:
+        for buf in iter(lambda: contents.read(1024 * 1024), b""):
+            digest.update(buf)
+    return path, {"sha256": digest.hexdigest(), "bytes": path.stat().st_size}
+
+
 def package_catalog(root, directory=None):
-    """Read only the operator's optional, explicitly named installer files."""
+    """Read the installed bundle or the matching development outputs once per startup."""
     files = {}
-    for name, (platform, content_type, _) in PACKAGES.items():
+    for name, (platform, content_type, project) in PACKAGES.items():
         path = (directory or root / "downloads") / name
+        if directory is None and not path.is_file():
+            path = root / project / "dist" / name
         if not path.is_file() or path.is_symlink() or not path.stat().st_size:
             continue
         digest = hashlib.sha256()
@@ -97,6 +120,7 @@ def package_catalog(root, directory=None):
                 parts.append(hashlib.sha256(block).hexdigest())
         version, build, notes = CLIENT_VERSIONS[platform]
         files[name] = (path, {"version": version, "build": build, "releaseNotes": notes,
+                              **({"minimumVersion": MIN_WINDOWS, "mandatory": True} if platform=="windows" else {}),
                               "platform": platform, "filename": name, "bytes": path.stat().st_size,
                               "sha256": digest.hexdigest(), "url": BASE + "downloads/" + name,
                               "_parts": parts})
@@ -154,6 +178,42 @@ def transaction(path, write=False):
             yield db
 
 
+FISHING_MODES = frozenset(("fixed", "coastal", "bazaar", "bazaar_bridge", POND_MODE))
+FINISHED_STATES = frozenset(("completed", "stopped", "cancelled", "aborted", "interrupted", "failed"))
+
+
+def active_fishing(task, running):
+    # The MaaPetit state flag covers every task, including unrelated helpers.
+    # A helper can outlive a fishing run by hours.
+    return bool(running and task.get("mode") in FISHING_MODES and task.get("status") == "running")
+
+
+def recent_sessions(db, key_id):
+    for row in db.execute("SELECT data FROM report_days WHERE key_id=? ORDER BY day DESC", (key_id,)):
+        sessions = json.loads(row["data"]).get("sessions") or []
+        if sessions:
+            return sessions
+    return []
+
+
+def task_ref(task):
+    if not task or not (task.get("id") or task.get("startedAt")):
+        return None
+    return sha(encode_json([task.get("mode"), task.get("startedAt"), task.get("id")]))[:24]
+
+
+def finished_task(sessions):
+    # Also report the previous finish when another run has already started.
+    # This keeps short gaps between two runs visible to a polling phone.
+    for task in sessions:
+        if task.get("mode") in FISHING_MODES and task.get("status") in FINISHED_STATES:
+            return {"id": task_ref(task), "mode": task.get("mode"), "status": task["status"],
+                    "startedAt": task.get("startedAt"), "endedAt": task.get("endedAt"),
+                    "catches": task.get("catches"), "durationSecs": task.get("duration_secs"),
+                    "reason": task.get("stopReason")}
+    return None
+
+
 def store_upload(path, payload, key_id=DEFAULT):
     report = payload.get("report")
     logs = payload.get("logs")
@@ -196,11 +256,19 @@ def store_upload(path, payload, key_id=DEFAULT):
                        (key_id, encode_json(report.get("insights", {}))))
         now = now_ms()
         log_data = encode_json(logs) if logs is not None else None
+        running = payload.get("running")
+        if running:
+            if report is not None:
+                sessions = next((days[d]["sessions"] for d in sorted(days,reverse=True)
+                                 if days[d].get("sessions")), [])
+            else:
+                sessions = recent_sessions(db, key_id)
+            running = bool(payload["online"] and sessions and active_fishing(sessions[0], running))
         db.execute("""
             INSERT INTO live VALUES (?,1,?,?,?,COALESCE(?,'[]'))
             ON CONFLICT(key_id,id) DO UPDATE SET synced_at=excluded.synced_at, online=excluded.online,
                 running=excluded.running,logs=COALESCE(?,live.logs)
-        """, (key_id, now, payload["online"], payload.get("running"), log_data, log_data))
+        """, (key_id, now, payload["online"], running, log_data, log_data))
         db.execute("""UPDATE access_keys SET last_sync_at=?, last_seen_at=?,
             device_name=COALESCE(NULLIF(?,''),device_name) WHERE key_id=?""", (now, now, device.strip(), key_id))
         report_row = db.execute("SELECT version,totals FROM report WHERE key_id=?", (key_id,)).fetchone()
@@ -434,7 +502,13 @@ def status(db, key, notice=""):
     online = bool(row["online"] and synced and now - synced < 35000)
     source_state = ("waiting" if not synced else "stale" if now - synced >= 35000
                     else "online" if row["online"] else "unavailable")
-    running = bool(online and row["running"])
+    running = active_fishing(task, online and row["running"])
+    finished = finished_task(latest)
+    if not finished and latest and day.get("sessions") and len(latest) <= 2:
+        prev = db.execute("SELECT data FROM report_days WHERE key_id=? AND day<? ORDER BY day DESC LIMIT 1",
+                          (key_id, today)).fetchone()
+        if prev:
+            finished = finished_task(json.loads(prev["data"]).get("sessions") or [])
     summary = day.get("summary") or {}
     pond = (day.get("modes") or {}).get(POND_MODE) or {}
     pond_catches = pond.get("catches")
@@ -447,6 +521,9 @@ def status(db, key, notice=""):
         **client_access(key, notice), "serverTime": now, "deviceName": key["device_name"], "today": today,
         "syncState": source_state,
         "online": online, "running": running, "mode": task.get("mode"), "durationSecs": task_secs,
+        "taskId": task_ref(task), "taskStatus": task.get("status"), "taskStartedAt": task.get("startedAt"),
+        "taskEndedAt": task.get("endedAt") if task.get("status") in FINISHED_STATES else None,
+        "taskStopReason": task.get("stopReason"), "lastFinishedTask": finished,
         "taskCatches": task_catches, "taskCatchesPerHour": task_rate,
         "todayPondCatches": pond_catches,
         "todayCatches": summary.get("catches", 0), "totalCatches": json.loads(row["totals"] or "{}").get("catches", 0),
@@ -534,7 +611,7 @@ class DashboardServer(ThreadingHTTPServer):
     request_queue_size = 64
 
     def __init__(self, port, state, config=None, *, bind="127.0.0.1", public_url="",
-                 source_url=SOURCE_REPO, trust_proxy=False, downloads=None):
+                 source_url=SOURCE_REPO, trust_proxy=False, downloads=None, grant_existing=False):
         state = Path(state)
         self.public_url = checked_url(public_url, origin=True) if public_url else ""
         self.public_host = urlsplit(self.public_url).netloc.lower()
@@ -544,6 +621,7 @@ class DashboardServer(ThreadingHTTPServer):
         self.trust_proxy = trust_proxy
         self.packages = package_catalog(WEB.parent, downloads)
         self.download_qr = download_code(self.public_url) if "V1ewMaaPetit.apk" in self.packages else None
+        self.suaf_downloads = {name: suaf_download(downloads or WEB.parent / "downloads", name) for name in SUAF_DOWNLOADS}
         # Both clients send the same version-only User-Agent. For split
         # releases only advertise a platform-specific version once identified.
         self.client_versions = {m["platform"]:m["version"] for _,m in self.packages.values()}
@@ -551,11 +629,11 @@ class DashboardServer(ThreadingHTTPServer):
                               if set(self.packages)==set(PACKAGES) else None)
         self.client_platforms = {}
         self.platform_lock = threading.Lock()
-        self.web = WebBundle(self.packages)
+        self.web = WebBundle(self.packages, bool(self.suaf_downloads.get(SUAF_INSTALLER)))
         self.access = Access(load_config(state, config))
         self.changes = StatusChanges()
         self.database = state / "dashboard.sqlite3"
-        initialize(self.database)
+        initialize(self.database, grant_existing=grant_existing)
         super().__init__((bind, port), Handler)
 
 
@@ -572,7 +650,7 @@ def redirect(location, cookie=None):
 
 class WebBundle:
     """Only content-addressed files are immutable. Never cache a session or user data."""
-    def __init__(self, packages):
+    def __init__(self, packages, offer_strategy=False):
         self.files = {}
         self.versions = {}
         self.compressed = {}
@@ -586,6 +664,8 @@ class WebBundle:
                 self.compressed[name] = gzip.compress(raw, compresslevel=7, mtime=0)
         for name in ("index.html", "login.html", "admin.html", "admin-login.html", "home.html", "downloads.html"):
             page = (WEB / name).read_text(encoding="utf-8")
+            if name == "home.html" and not offer_strategy:
+                page = re.sub(r'<a class="suaf-download".*?</a>', '', page, flags=re.S)
             # Keep relative paths valid both at the root and on the existing /fishing/ mount.
             page = re.sub(r'((?:href|src)="(?:/fishing/|\.\./)?)([\w.-]+)"',
                           lambda m: m[1] + m[2] + '?v=' + self.versions[m[2]] + '"' if m[2] in self.versions else m[0],
@@ -753,7 +833,19 @@ class Handler(BaseHTTPRequestHandler):
                 self.access.limits.check(address, "key_login", True)
             raise
 
-    def credentials(self, db, operation, permission):
+    def app_version(self):
+        agent = APP_AGENT.fullmatch(self.headers.get("User-Agent", ""))
+        if not agent:
+            return None
+        parts = tuple(map(int, agent[1].split(".")))
+        return parts if len(parts) == 3 else parts + (0,)
+
+    def require_current_windows(self, explicit=False):
+        version = self.app_version()
+        if (explicit and version is None) or (version is not None and version < tuple(map(int, MIN_WINDOWS.split(".")))):
+            raise Problem(426, "windows_upgrade_required")
+
+    def credentials(self, db, operation, permission, platform=None):
         token = self.bearer()
         # Only the original, write-only scheduled publisher may post without a
         # human login. It never grants a dashboard, a web ticket or a client session.
@@ -769,7 +861,25 @@ class Handler(BaseHTTPRequestHandler):
             raise Problem(401, "reauth_required")
         if not usable(row):
             raise Problem(403, "key_expired" if expired(row) else "key_disabled")
-        if not row[permission]:
+        # Old Windows and Android releases shared a version-only User-Agent.
+        # Bind evidence per authenticated client session, never per access key.
+        # An unclassified status poll may be an existing background phone.
+        if operation in ("sync", "desktop"):
+            platform = "windows"
+        if platform and self.app_version() and not row["session_platform"]:
+            if operation != "sync":
+                db.execute("INSERT OR IGNORE INTO client_platform VALUES(?,?)",
+                           (self.access.sign("client:" + token), platform))
+                db.commit()
+            row["session_platform"] = platform
+        if platform == "windows" or row["session_platform"] == "windows":
+            if (operation == "bearer" and platform is None and self.app_version()
+                    and self.app_version() < tuple(map(int, MIN_WINDOWS.split(".")))):
+                raise Problem(401, "windows_upgrade_required")
+            self.require_current_windows(explicit=operation == "desktop")
+        if permission and not row[permission]:
+            raise Problem(403, "permission_denied")
+        if not (row["can_view"] or row["can_sync"]):
             raise Problem(403, "permission_denied")
         self.touch(db, row["key_id"])
         return row
@@ -870,14 +980,20 @@ class Handler(BaseHTTPRequestHandler):
             if route == "api/admin/keys":
                 if not session:
                     raise Problem(401, "admin_required")
-                return json_response({"keys": admin_keys(db)})
+                return json_response({"keys": admin_keys(db), "serverTime": now_ms()})
             if not session:
                 return redirect(BASE + "admin/login")
             return redirect(BASE + "admin") if route.endswith("/") else self.server.web.response("admin.html", self.headers)
 
         spaces = None
+        if route == "api/v1/desktop-access":
+            row = self.credentials(db, "desktop", None)
+            current = now_ms()
+            info = dict(public_key(row), serverTime=current, minimumVersion=MIN_WINDOWS)
+            return json_response(info)
         if route == "api/v1/snapshot":
-            row = self.credentials(db, "bearer", permission="can_view")
+            mode = "android" if query.get("withStatus")==["1"] else "windows"
+            row = self.credentials(db, "bearer", permission="can_view", platform=mode)
             key_id = row["key_id"]
         elif route in ("", "login", "api/snapshot", "api/viewer/keys"):
             spaces = self.access.spaces(db, self.session(db))
@@ -983,12 +1099,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.login(db, role, data)
         if route == "api/viewer/login":
             return self.login(db, "viewer", data, as_json=True)
+        if route in ("api/auth/challenge", "api/auth/verify") and data.get("viewer") is not True:
+            self.require_current_windows()
         if route == "api/auth/challenge":
             return json_response(self.key_login(db, data, data.get("viewer") is True, challenge=True))
         if route == "api/auth/verify":
             row = self.key_login(db, data, data.get("viewer") is True)
             secret = self.bearer() or string_field(data, "secret", "", 256, True)
-            client = self.access.issue_client(db, secret, row)
+            platform = ("android" if data.get("viewer") is True else "windows") if self.app_version() else None
+            client = self.access.issue_client(db, secret, row, platform)
             return json_response(dict(public_key(row), valid=True, clientToken=client, serverTime=now_ms()))
         if route == "api/auth/logout":
             db.execute("DELETE FROM client_sessions WHERE session_hash=?",
@@ -1037,7 +1156,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def download(self, name, version=None):
         name = LEGACY_PACKAGES.get(name, name)
-        entry = self.server.packages.get(name)
+        entry = self.server.suaf_downloads.get(name) if name in SUAF_DOWNLOADS else self.server.packages.get(name)
         if entry is None:
             self.send_data(404)
             return
@@ -1055,7 +1174,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_data(503)
                 return
             self.send_response(206 if header else 200)
-            self.send_header("Content-Type", PACKAGES[name][1])
+            self.send_header("Content-Type", "application/octet-stream" if name in SUAF_DOWNLOADS else PACKAGES[name][1])
             self.send_header("Content-Disposition", f'attachment; filename="{name}"')
             self.send_header("Content-Length", str(last - first + 1))
             self.send_header("Accept-Ranges", "bytes")
@@ -1156,6 +1275,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise Problem(400, "object_required")
         if route == "api/sync":
+            self.require_current_windows()
             with transaction(self.server.database, True) as db:
                 row = self.credentials(db, "sync", permission="can_sync")
                 version = store_upload(db, data, row["key_id"])
@@ -1176,7 +1296,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
         except Problem as error:
             headers = [("Retry-After", "60")] if error.status == 429 else ()
-            response = json_response({"error": error.code, "valid": False}, error.status, headers)
+            info = {"error": error.code, "valid": False}
+            if error.code == "windows_upgrade_required":
+                info.update(minimumVersion=MIN_WINDOWS, mandatory=True, downloadUrl="/downloads#windows")
+            response = json_response(info, error.status, headers)
         except (AttributeError, TypeError, KeyError, ValueError, OverflowError, RecursionError, sqlite3.IntegrityError):
             response = json_response({"error": "invalid_request"}, 400)
         except sqlite3.OperationalError:
@@ -1205,19 +1328,20 @@ def main():
                         default=os.environ.get("VMP_TRUST_PROXY") == "1",
                         help="Only behind a private reverse proxy that sets X-Real-IP")
     parser.add_argument("--downloads", type=Path, help="Directory containing optional installers")
+    parser.add_argument("--grant-existing-space-rights", action="store_true",
+                        help="Once only: grant view and sync access on each enabled, unexpired key in its own space")
     args = parser.parse_args()
     state = args.state.expanduser().resolve()
     if os.name == "posix":
         os.umask(0o077)
     if state.is_relative_to(WEB.resolve()):
         parser.error("Keep private state outside the web directory")
-    downloads = (args.downloads or WEB.parent / "downloads").resolve()
-    if downloads == state or downloads.is_relative_to(state) or state.is_relative_to(downloads):
+    if args.downloads and args.downloads.resolve() == state:
         parser.error("Downloads and private state must use different directories")
     try:
         server = DashboardServer(args.port, state, bind=args.bind, public_url=args.public_url,
                                  source_url=args.source_url, trust_proxy=args.trust_proxy,
-                                 downloads=args.downloads)
+                                 downloads=args.downloads, grant_existing=args.grant_existing_space_rights)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     with server:

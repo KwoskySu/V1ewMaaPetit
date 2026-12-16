@@ -353,3 +353,52 @@ html[data-theme="light"] [data-platform="windows"] .platform-icon { color: var(-
 @media(max-width: 23rem) {
   .entry-actions .hero-login, .entry-actions .trial-open { padding-inline: .68rem; font-size: .81rem; }
 }
+
+/* SuAutoFish — retain the existing theme tokens and the regular app download. */
+.home-bar .suaf-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .42rem;
+  flex: 0 0 auto;
+  min-height: 2.65rem;
+  padding: .65rem 1.05rem;
+  border-radius: var(--pill);
+  border: 1px solid var(--glass-border);
+  color: var(--accent-text);
+  background: var(--glass-bg);
+  background: color-mix(in srgb,var(--accent-text) 10%,var(--glass-bg));
+  box-shadow: inset 0 1px 0 var(--glass-rim-top);
+  font-weight: 650;
+  font-size: .875rem;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform .18s, border-color .18s, box-shadow .18s;
+}
+.home-bar .suaf-download:hover, .home-bar .suaf-download:focus-visible {
+  border-color: currentColor;
+  box-shadow: 0 4px 14px var(--shadow-ink);
+}
+.home-bar .suaf-download:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .home-bar .suaf-download:hover { transform: translateY(-2px); }
+}
+@media (max-width: 56rem) {
+  .home-bar { gap: .55rem; }
+  .home-bar .suaf-download { padding-inline: .85rem; font-size: .8125rem; }
+}
+@media (max-width: 46rem) {
+  .home-bar:has(.suaf-download) {
+    display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center;
+    gap: .38rem .45rem; border-radius: 1.5rem; padding: .55rem .75rem;
+  }
+  .home-bar .brand { grid-area: 1/1; }
+  .home-bar #theme-toggle { grid-area: 1/2; }
+  .home-bar .home-link { grid-area: 1/3; }
+  .home-bar .download-nav { display:inline-flex; grid-area: 2/1; align-items:center; padding-left:.35rem; min-height: 2.45rem; }
+  .home-bar .suaf-download { grid-area: 2/2/3/4; min-height: 2.45rem; width:100%; }
+}
+@media (max-width: 23rem) {
+  .home-bar:has(.suaf-download) { gap: .28rem; padding-inline: .55rem; }
+  .home-bar .suaf-download { padding-inline:.48rem; font-size:.78rem; gap:.26rem; }
+}

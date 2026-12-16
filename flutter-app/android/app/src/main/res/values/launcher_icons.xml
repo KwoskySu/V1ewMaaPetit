@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Retain historic lookup names, but resolve all of them to the current artwork. -->
+    <item type="mipmap" name="ic_launcher">@mipmap/vmp_yunguo</item>
+    <item type="drawable" name="ic_launcher">@drawable/yunguo</item>
+    <item type="drawable" name="ic_stat_yunguo">@drawable/stat_notify_yunguo</item>
+</resources>

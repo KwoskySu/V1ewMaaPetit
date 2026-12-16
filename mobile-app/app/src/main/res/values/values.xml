@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launcher_base">#ffe553</color>
+    <string name="app_name">星布谷地 · 渔获助手</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#247BA0</item>
+        <item name="android:windowBackground">#F6F2E7</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
